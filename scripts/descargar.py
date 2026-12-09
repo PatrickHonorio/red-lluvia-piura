@@ -52,3 +52,13 @@ for T in TIMES:
         np.savez_compressed(f'{O}/goes19_C13_{T.replace(":", "").replace("-", "")}.npz', cmi=cmi, lat=lat.astype('float32'), lon=lon.astype('float32'), archivo=k, inicio=tstart)
         print('goes', T, k, cmi.shape); ds.close()
     except Exception as e: print('ERROR goes', T, e)
+# 3) Ríos principales (OpenStreetMap, Overpass API)
+try:
+    q = '[out:json][timeout:120];(way["waterway"="river"](-5.95,-81.35,-4.35,-79.45););out geom;'
+    r = S.post('https://overpass-api.de/api/interpreter', data={'data': q}, timeout=200); r.raise_for_status()
+    feats = [dict(type='Feature', properties=dict(name=e.get('tags', {}).get('name', '')),
+                  geometry=dict(type='LineString', coordinates=[[p['lon'], p['lat']] for p in e['geometry']]))
+             for e in r.json()['elements'] if e.get('geometry')]
+    json.dump(dict(type='FeatureCollection', features=feats), open(f'{O}/rios_osm.geojson', 'w'))
+    print('rios', len(feats))
+except Exception as e: print('ERROR rios', e)
